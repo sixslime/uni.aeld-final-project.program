@@ -13,14 +13,11 @@ const HIDG_WAIT_MAX_POLLS: usize = 100;
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = env::args().collect();
-    if args.len() != 2 {
-        return Err(Box::new(ProgramError::IncorrectUsage));
-    }
-    let hidg_path = &args[1];
+    let hidg_path = args.get(1).map_or("/dev/hidg0", String::as_str);
 
     eprintln!("waiting for hidg device at {}...", hidg_path);
     let mut hidg = Hidg::wait_for(hidg_path, HIDG_WAIT_INTERVAL, HIDG_WAIT_MAX_POLLS)?
-        .ok_or(ProgramError::HidgNotFound(hidg_path.clone()))?;
+        .ok_or(ProgramError::HidgNotFound(hidg_path.to_owned()))?;
     eprintln!("found hidg device at {hidg_path}");
 
     loop {
@@ -41,14 +38,12 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 #[derive(Debug)]
 enum ProgramError {
-    IncorrectUsage,
     HidgNotFound(String),
 }
 
 impl Display for ProgramError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let message: String = match self {
-            Self::IncorrectUsage => "Incorrect usage. Args: <hidg device path>".to_owned(),
             Self::HidgNotFound(path) => format!(
                 "hidg device {} not found after {}ms",
                 path,
