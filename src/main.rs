@@ -26,8 +26,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         eprintln!(
             "found keyd virtual keyboard at {}",
             keyd_path
-                .into_string()
-                .unwrap_or("<NON UNICODE PATH>".to_owned())
+                .to_string_lossy()
         );
         let Err(e) = hidg.forward_device_until_unavailable(&mut keyd_device);
         eprintln!("lost keyd device: {}", e);
