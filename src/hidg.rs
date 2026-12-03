@@ -60,13 +60,13 @@ impl Hidg {
             }
             Err(e) => {
                 if self.host_ok {
-                    eprintln!("hidg: host (likely) disconnected; error: {e}");
+                    eprintln!("hidg: host disconnected ({e})");
                     self.host_ok = false;
                 }
             }
         }
     }
-    pub fn forward_device(&mut self, device: &mut Device) -> io::Result<Infallible> {
+    pub fn forward_device_until_unavailable(&mut self, device: &mut Device) -> io::Result<Infallible> {
         device.grab()?;
         let mut pressed_buffer: BTreeSet<KeyCode> = device.get_key_state()?.iter().collect();
         self.send_keys(&pressed_buffer);
@@ -90,13 +90,13 @@ impl Hidg {
 }
 
 #[derive(Clone, Copy, Debug)]
-pub enum HidgKeyReportComponent {
+enum HidgKeyReportComponent {
     ModifierBit(u8),
     Key(u8),
 }
 
 // max 6 (virtual) key rollover, cry about it.
-pub fn build_key_report(keys: &BTreeSet<KeyCode>) -> HidgKeyReport {
+fn build_key_report(keys: &BTreeSet<KeyCode>) -> HidgKeyReport {
     // ~ format: [<modifier flags>, 0x0, <key byte> x6]
     let mut report: HidgKeyReport = [0; KEY_REPORT_LENGTH];
     let mut key_idx: usize = 2;
@@ -120,7 +120,7 @@ pub fn build_key_report(keys: &BTreeSet<KeyCode>) -> HidgKeyReport {
     report
 }
 
-pub fn keycode_to_report_component(keycode: KeyCode) -> Option<HidgKeyReportComponent> {
+fn keycode_to_report_component(keycode: KeyCode) -> Option<HidgKeyReportComponent> {
     use KeyCode as K;
     'modifier: {
         Some(HidgKeyReportComponent::ModifierBit(match keycode {
